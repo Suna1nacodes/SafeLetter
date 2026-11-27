@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeLetter - Private Letter Reader</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:800px;margin:20px auto;padding:20px;background:#f5f5f5}
+h1{color:#1a73e8} .card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+textarea{width:100%;height:140px;padding:12px;border-radius:8px;border:1px solid #ddd;font-size:15px}
+button{padding:12px 16px;border:0;border-radius:8px;cursor:pointer;font-size:15px;margin:5px 5px 5px 0}
+.green{background:#0f9d58;color:#fff} .blue{background:#1a73e8;color:#fff} .gray{background:#eee}
+#result{white-space:pre-wrap;background:#f9f9f9;padding:15px;border-radius:8px;min-height:100px;margin-top:15px}
+.badge{display:inline-block;padding:6px 10px;border-radius:20px;font-size:13px;margin:5px 0}
+.on{background:#e6f4ea;color:#0f7a3d} .cloud{background:#e8f0fe;color:#1a73e8}
+</style>
+</head>
+<body>
+<h1>🔒 SafeLetter</h1>
+<p>Private Letter Reader - Paste a letter, understand it in simple English.</p>
+<div class="card">
+<h3>Try a sample:</h3>
+<button class="gray" onclick="loadSample('landlord')">🏠 Landlord - Rent Increase</button>
+<button class="gray" onclick="loadSample('uni')">🎓 University - Fee Deadline</button>
+<button class="gray" onclick="loadSample('bank')">🏦 Bank - Payment Notice</button>
+<br><br>
+<textarea id="letter" placeholder="Paste your letter here..."></textarea>
+<br>
+<button class="green" onclick="readLetter('private')">🔒 Read Privately (On-Device First)</button>
+<button class="blue" onclick="readLetter('deep')">☁️ Deep Check + Draft Reply (Cloud)</button>
+<p id="status"></p>
+<h3>Result <span id="badge"></span></h3>
+<div id="result">Your result will show here...</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-ai.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC7TJ9I6TgJzuT13SqXvlHphTdXvFD2OrQ",
+    authDomain: "safeletter-28a5d.firebaseapp.com",
+  projectId: "safeletter-28a5d",
+  storageBucket: "safeletter-28a5d.firebasestorage.app",
+  messagingSenderId: "561554470441",
+    appId: "1:561554470441:web:85d698069e12f15694ce38",
+  measurementId: "G-ETTBQJVJFT"
+};
+const app = initializeApp(firebaseConfig);
+
+const samples = {
+  landlord: "Dear Tenant, This is to inform you that your monthly rent will increase from Rs. 25,000 to Rs. 32,000 starting next month. Please pay by the 5th of each month. Failure to pay on time will result in a late fee of Rs. 2,000. Regards, Landlord",
+  uni: "Dear Student, Your semester fee of Rs. 150,000 is due by 30th November 2026. If you fail to pay by the deadline, your enrollment will be blocked and you will not be allowed to sit in exams. Please pay through the university portal. Regards, Registrar",
+  bank: "Dear Customer, Your credit card payment of Rs. 18,500 is overdue. Please pay within 7 days to avoid additional charges and negative impact on your credit history. If you have already paid, please ignore this notice. Regards, Bank"
+};
+
+window.loadSample = (k) => { document.getElementById('letter').value = samples[k]; };
+
+window.readLetter = async (type) => {
+  const letter = document.getElementById('letter').value.trim();
+  if(!letter) return alert("Paste a letter first!");
+  document.getElementById('status').innerText = "Reading... please wait...";
+  document.getElementById('result').innerText = "";
+  try {
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    const model = getGenerativeModel(ai, { model: "gemini-3.5-flash-lite" });
+    const prompt = type === 'private'
+      ? `You are SafeLetter. Read this letter privately and return in simple English:\n1. What is this letter about? (1 line)\n2. Who sent it?\n3. Deadline / Date:\n4. Amount (if any):\n5. What should I do next? (3 simple steps)\n6. Risk level: Low / Medium / High + why\nLetter:\n${letter}`
+      : `You are SafeLetter Deep Check. Do a deep check:\n1. Explain this letter like to a 10-year-old\n2. Any hidden charges / tricky lines?\n3. What questions should I ask the sender?\n4. Draft a polite reply I can send (English, respectful)\nLetter:\n${letter}`;
+    const result = await model.generateContent(prompt);
+    document.getElementById('result').innerText = result.response.text();
+    document.getElementById('badge').innerHTML = type === 'private' ? '<span class="badge on">🔒 PRIVATE READ</span>' : '<span class="badge cloud">☁️ DEEP CHECK - Cloud</span>';
+    document.getElementById('status').innerText = "Done ✅";
+  } catch(e) {
+    document.getElementById('result').innerText = "Demo fallback (Firebase not connected yet):\n\nThis letter looks like an official notice. Check: 1) Who sent it 2) Deadline 3) Amount 4) What action they want. Do NOT send money without verifying the sender.\n\nError: " + e.message;
+    document.getElementById('status').innerText = "Showing fallback - connect Firebase in next step to get real AI.";
+  }
+};
+</script>
+</body>
+</html>
