@@ -8,6 +8,7 @@ Scary official letters (landlord, university, bank) are hard to understand. Safe
 https://safeletter-28a5d.web.app
 
 ## What it does
+- **Hybrid Inference:** Read Privately uses `InferenceMode.PREFER_ON_DEVICE` (Gemini Nano on-device when available, fallback to Gemini in cloud). Deep Check uses cloud-only for full power.
 - Paste any letter, or try a sample (Landlord / University / Bank)
 - **Read Privately** - Simple summary: who sent it, deadline, amount, what to do, risk level
 - **Deep Check** - 10-year-old explanation, hidden charges / tricky lines, questions to ask, polite reply draft
