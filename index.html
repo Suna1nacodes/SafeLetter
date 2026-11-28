@@ -35,8 +35,7 @@ button{padding:12px 16px;border:0;border-radius:8px;cursor:pointer;font-size:15p
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-ai.js";
-
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-ai.js";
 const firebaseConfig = {
   apiKey: "AIzaSyC7TJ9I6TgJzuT13SqXvlHphTdXvFD2OrQ",
     authDomain: "safeletter-28a5d.firebaseapp.com",
@@ -63,7 +62,22 @@ window.readLetter = async (type) => {
   document.getElementById('result').innerText = "";
   try {
     const ai = getAI(app, { backend: new GoogleAIBackend() });
-    const model = getGenerativeModel(ai, { model: "gemini-3.5-flash-lite" });
+   let model;
+try {
+  if (type === 'private') {
+    // HYBRID: Try on-device first (Gemini Nano), fall back to cloud if not available
+    model = getGenerativeModel(ai, {
+      mode: InferenceMode.PREFER_ON_DEVICE,
+      inCloudParams: { model: "gemini-3.5-flash-lite" }
+    });
+  } else {
+    // DEEP CHECK: Cloud only for full power
+    model = getGenerativeModel(ai, { model: "gemini-3.5-flash-lite" });
+  }
+} catch (e) {
+  console.log("Hybrid not available, using cloud fallback:", e.message);
+  model = getGenerativeModel(ai, { model: "gemini-3.5-flash-lite" });
+}
     const prompt = type === 'private'
       ? `You are SafeLetter. Read this letter privately and return in simple English:\n1. What is this letter about? (1 line)\n2. Who sent it?\n3. Deadline / Date:\n4. Amount (if any):\n5. What should I do next? (3 simple steps)\n6. Risk level: Low / Medium / High + why\nLetter:\n${letter}`
       : `You are SafeLetter Deep Check. Do a deep check:\n1. Explain this letter like to a 10-year-old\n2. Any hidden charges / tricky lines?\n3. What questions should I ask the sender?\n4. Draft a polite reply I can send (English, respectful)\nLetter:\n${letter}`;
